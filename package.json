@@ -1,0 +1,14 @@
+{
+  "name": "methodology-sim",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Учебный симулятор: один интернет-магазин ведут Waterfall, Scrum и Kanban одновременно",
+  "scripts": {
+    "dev": "vite --port 5180 --open",
+    "build": "vite build",
+    "preview": "vite preview --port 5181"
+  },
+  "devDependencies": {
+    "vite": "5.4.11"
+  }
+}

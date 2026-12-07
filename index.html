@@ -1,0 +1,1134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;font:14px system-ui,-apple-system,'Segoe UI',sans-serif}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<title>Магазин на трёх методологиях</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: шапка с часами проекта → табы методологий → доска процесса слева, пульт события/метрики/журнал справа → полоса сравнения трёх прогонов внизу */
+:root{
+  --bg:#f3f5f9; --panel:#ffffff; --sunk:#e9edf4; --chip:#dfe5f0;
+  --ink:#131a2b; --ink2:#525d78; --ink3:#8a93a9;
+  --line:#d7dde9; --line2:#bfc8d9;
+  --wf:#2550cd; --scrum:#7238c9; --kb:#07867a;
+  --signal:#c2660f; --crit:#c32f45; --ok:#15794a;
+  --accent:var(--wf);
+  --font-display:'Archivo','Helvetica Neue',Arial,sans-serif;
+  --font-body:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1118; --panel:#161c27; --sunk:#111722; --chip:#222a38;
+    --ink:#e8ecf4; --ink2:#a3adc0; --ink3:#727d92;
+    --line:#293241; --line2:#3a4455;
+    --wf:#6e92ff; --scrum:#b07cf5; --kb:#2ec0ad;
+    --signal:#e09a4a; --crit:#f0697d; --ok:#44c489;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1118; --panel:#161c27; --sunk:#111722; --chip:#222a38;
+  --ink:#e8ecf4; --ink2:#a3adc0; --ink3:#727d92;
+  --line:#293241; --line2:#3a4455;
+  --wf:#6e92ff; --scrum:#b07cf5; --kb:#2ec0ad;
+  --signal:#e09a4a; --crit:#f0697d; --ok:#44c489;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1320px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 48px}
+h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.lbl{font-family:var(--font-mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* шапка */
+.head{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;padding-bottom:14px}
+.head h1{font-size:clamp(20px,3.4vw,27px);font-weight:700}
+.head .sub{color:var(--ink2);font-size:13px;max-width:56ch;margin-top:4px}
+.clock{display:flex;gap:18px;align-items:baseline;border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:8px 14px}
+.clock .big{font-family:var(--font-mono);font-size:24px;font-weight:600;line-height:1}
+.clock .week{color:var(--ink2);font-size:12px}
+
+/* панель управления */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);padding-block:8px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);background:var(--panel);border-radius:3px;padding:7px 12px;font-size:13px;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.seg{display:flex;border:1px solid var(--line2);border-radius:3px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;padding:7px 11px;font-size:12px;font-family:var(--font-mono)}
+.seg button[aria-pressed="true"]{background:var(--chip);color:var(--ink);font-weight:600}
+.spacer{flex:1 1 20px}
+.swt{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2);cursor:pointer}
+.swt input{accent-color:var(--accent);width:15px;height:15px}
+
+/* табы методологий */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.tab{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:11px 13px;border-top:3px solid var(--line2);min-width:0}
+.tab .nm{font-family:var(--font-display);font-weight:600;font-size:15px}
+.tab .cap{color:var(--ink3);font-size:11.5px;margin-top:2px}
+.tab[aria-pressed="true"]{border-color:var(--line2);border-top-color:var(--mcol);background:var(--sunk)}
+.tab[aria-pressed="true"] .nm{color:var(--mcol)}
+.tab .st{font-family:var(--font-mono);font-size:11px;color:var(--ink2);margin-top:7px}
+
+.idea{display:flex;gap:10px;align-items:flex-start;border-left:3px solid var(--accent);background:var(--panel);border-radius:0 4px 4px 0;padding:11px 14px;margin-top:12px;font-size:13px;color:var(--ink2)}
+.idea b{color:var(--ink);font-weight:600}
+
+.main{display:grid;grid-template-columns:minmax(0,1fr) 332px;gap:14px;margin-top:14px;align-items:start}
+@media (max-width:1000px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:5px;min-width:0}
+.card>.hd{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line)}
+.card>.bd{padding:13px 14px}
+
+/* доска */
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(178px,1fr);gap:9px;overflow-x:auto;padding:13px 14px;scrollbar-width:thin}
+.col{background:var(--sunk);border:1px solid var(--line);border-radius:4px;display:flex;flex-direction:column;min-width:0;min-height:120px}
+.col>.ch{padding:8px 9px 7px;border-bottom:1px dashed var(--line2);display:flex;gap:6px;align-items:baseline;justify-content:space-between}
+.col>.ch .cn{font-family:var(--font-display);font-size:12.5px;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.col>.ch .ct{font-family:var(--font-mono);font-size:10.5px;color:var(--ink3);white-space:nowrap}
+.col.active{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.col.over>.ch .ct{color:var(--signal);font-weight:600}
+.col .list{padding:7px;display:flex;flex-direction:column;gap:6px}
+.col .hint{padding:0 9px 8px;font-size:10.5px;color:var(--ink3)}
+.col .empty{padding:9px;font-size:11.5px;color:var(--ink3);font-style:italic}
+
+.t{background:var(--panel);border:1px solid var(--line2);border-left:3px solid var(--line2);border-radius:3px;padding:7px 8px;animation:pop .32s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.t{animation:none}}
+.t .tn{font-size:12.5px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+.t .tm{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:5px}
+.t .sp{font-family:var(--font-mono);font-size:10px;color:var(--ink3);background:var(--chip);border-radius:2px;padding:1px 4px}
+.t .pb{height:3px;background:var(--chip);border-radius:2px;margin-top:6px;overflow:hidden}
+.t .pb i{display:block;height:100%;background:var(--accent);transition:width .3s linear}
+.t.f-urgent{border-left-color:var(--signal)}
+.t.f-bug{border-left-color:var(--crit)}
+.t.f-change{border-left-color:var(--scrum)}
+.t.f-done{border-left-color:var(--ok);opacity:.82}
+.t.paused{opacity:.6}
+.t.blocked{border-left-color:var(--crit);background:color-mix(in srgb,var(--crit) 7%,var(--panel))}
+.flag{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;border-radius:2px;padding:1px 4px}
+.flag.urgent{color:var(--signal);background:color-mix(in srgb,var(--signal) 14%,transparent)}
+.flag.bug{color:var(--crit);background:color-mix(in srgb,var(--crit) 14%,transparent)}
+.flag.change{color:var(--scrum);background:color-mix(in srgb,var(--scrum) 14%,transparent)}
+.flag.block{color:var(--crit);background:color-mix(in srgb,var(--crit) 14%,transparent)}
+.flag.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+
+/* фазы водопада */
+.phases{display:flex;flex-wrap:wrap;gap:6px;padding:13px 14px 0}
+.ph{flex:1 1 128px;min-width:0;border:1px solid var(--line);background:var(--sunk);border-radius:3px;padding:7px 9px}
+.ph.cur{border-color:var(--accent);background:var(--panel)}
+.ph.done{opacity:.62}
+.ph .pn{font-size:12px;font-weight:600;font-family:var(--font-display)}
+.ph .pd{font-family:var(--font-mono);font-size:10px;color:var(--ink3);margin-top:2px}
+.ph .pbar{height:4px;background:var(--chip);border-radius:2px;margin-top:6px;overflow:hidden}
+.ph .pbar i{display:block;height:100%;background:var(--accent);transition:width .3s linear}
+.ph.done .pbar i{background:var(--ok)}
+
+.warn{display:flex;gap:9px;align-items:flex-start;margin:12px 14px 0;padding:9px 11px;border-radius:4px;font-size:12.5px;border:1px solid color-mix(in srgb,var(--crit) 40%,var(--line));background:color-mix(in srgb,var(--crit) 8%,var(--panel));color:var(--ink)}
+.warn.mild{border-color:color-mix(in srgb,var(--signal) 40%,var(--line));background:color-mix(in srgb,var(--signal) 8%,var(--panel))}
+.warn b{font-weight:600}
+
+.srow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px 0}
+.goal{flex:1 1 220px;min-width:0;border:1px solid var(--line);border-radius:4px;padding:8px 11px;background:var(--sunk)}
+.goal .g{font-size:13px;font-weight:500;margin-top:2px}
+.burn{border:1px solid var(--line);border-radius:4px;padding:6px 9px;background:var(--sunk)}
+.burn svg{display:block}
+
+/* метрики */
+.mx{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
+.mx>div{background:var(--panel);padding:9px 11px}
+.mx .v{font-family:var(--font-mono);font-size:17px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.mx .v small{font-size:11px;font-weight:400;color:var(--ink3)}
+.mx .k{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);margin-top:2px}
+.mx .v.good{color:var(--ok)}
+.mx .v.bad{color:var(--crit)}
+.mx .v.warn{color:var(--signal)}
+
+/* события */
+.evs{display:grid;gap:7px;padding:13px 14px}
+.ev{display:flex;gap:9px;align-items:flex-start;text-align:left;border:1px solid var(--line2);background:var(--panel);border-radius:3px;padding:9px 10px}
+.ev:hover{border-color:var(--ic);background:var(--sunk)}
+.ev svg{flex:none;margin-top:1px;color:var(--ic)}
+.ev .et{font-size:12.5px;font-weight:600}
+.ev .ed{font-size:11px;color:var(--ink3);margin-top:1px;line-height:1.35}
+
+/* реакции */
+.react{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:13px 14px}
+@media (max-width:720px){.react{grid-template-columns:1fr}}
+.rc{border:1px solid var(--line);border-top:3px solid var(--mcol);border-radius:4px;padding:9px 11px;background:var(--sunk);min-width:0}
+.rc .rn{font-family:var(--font-display);font-size:12.5px;font-weight:600;color:var(--mcol)}
+.rc .rt{font-size:12px;color:var(--ink2);margin-top:4px;line-height:1.42}
+
+/* журнал */
+.logw{max-height:420px;overflow-y:auto;padding:4px 0}
+.le{display:grid;grid-template-columns:38px minmax(0,1fr);gap:9px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.le:last-child{border-bottom:0}
+.le .d{font-family:var(--font-mono);font-size:10.5px;color:var(--ink3);padding-top:2px;white-space:nowrap}
+.le .t2{font-size:12.5px;font-weight:600;line-height:1.3}
+.le .x{font-size:12px;color:var(--ink2);margin-top:3px;line-height:1.45}
+.le.k-event .t2{color:var(--signal)}
+.le.k-crit .t2{color:var(--crit)}
+.le.k-done .t2{color:var(--ok)}
+.le.k-phase .t2{color:var(--accent)}
+
+/* полоса сравнения */
+.cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:13px 14px}
+@media (max-width:820px){.cmp{grid-template-columns:1fr}}
+.cc{border:1px solid var(--line);border-left:3px solid var(--mcol);border-radius:4px;padding:10px 12px;background:var(--sunk);min-width:0}
+.cc .cn2{font-family:var(--font-display);font-weight:600;font-size:13px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.cc .cn2 em{font-family:var(--font-mono);font-style:normal;font-size:10.5px;color:var(--ink3)}
+.cc dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:8px 0 0}
+.cc dt{font-size:11.5px;color:var(--ink3)}
+.cc dd{margin:0;font-family:var(--font-mono);font-size:11.5px;text-align:right;font-variant-numeric:tabular-nums}
+.foot{color:var(--ink3);font-size:11.5px;margin-top:18px;max-width:72ch}
+.pr{display:grid;gap:6px;padding:0 14px 13px}
+.pr li{font-size:12px;color:var(--ink2);line-height:1.45}
+.pr ul{margin:0;padding-left:17px;display:grid;gap:5px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/preact/10.19.3/preact.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/preact/10.19.3/hooks.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/htm/3.1.1/htm.umd.js"></script>
+<script>
+(function(){
+"use strict";
+var h = preact.h, render = preact.render;
+var useState = preactHooks.useState, useRef = preactHooks.useRef, useEffect = preactHooks.useEffect;
+var html = htm.bind(h);
+
+/* ---------- предметная область: один и тот же интернет-магазин ---------- */
+var FEATURES = [
+  {id:'catalog',  name:'Каталог товаров',      sp:8},
+  {id:'cart',     name:'Корзина',              sp:5},
+  {id:'checkout', name:'Оформление заказа',    sp:8},
+  {id:'pay',      name:'Оплата картой',        sp:8},
+  {id:'auth',     name:'Регистрация и вход',   sp:5},
+  {id:'search',   name:'Поиск по каталогу',    sp:5},
+  {id:'filters',  name:'Фильтры и сортировка', sp:3},
+  {id:'delivery', name:'Расчёт доставки',      sp:5},
+  {id:'account',  name:'Личный кабинет',       sp:5},
+  {id:'admin',    name:'Админка: товары',      sp:8},
+  {id:'reviews',  name:'Отзывы о товарах',     sp:3},
+  {id:'emails',   name:'Письма о заказе',      sp:3},
+  {id:'promo',    name:'Промокоды',            sp:3},
+  {id:'stats',    name:'Отчёт по продажам',    sp:5}
+];
+var TOTAL_SP = FEATURES.reduce(function(a,f){return a+f.sp},0);
+var GOALS = {
+  catalog:'Покупатель видит каталог и карточку товара',
+  cart:'Покупатель собирает корзину',
+  checkout:'Заказ можно оформить',
+  pay:'Заказ можно оплатить картой',
+  auth:'Покупатель входит в свой аккаунт',
+  search:'Товар находится поиском и фильтрами',
+  delivery:'Покупатель видит стоимость доставки',
+  account:'Покупатель видит свои заказы',
+  admin:'Контент-менеджер ведёт каталог сам',
+  reviews:'Покупатель читает и пишет отзывы',
+  emails:'Покупатель получает письма о заказе',
+  promo:'Промокоды работают на оплате',
+  stats:'Владелец видит отчёт по продажам'
+};
+var uid = 0;
+function mkTasks(suffix){
+  return FEATURES.map(function(f){
+    return {uid:f.id+suffix, fid:f.id, name:f.name, sp:f.sp, left:f.sp, flag:null, prog:0};
+  });
+}
+function mkTask(name, sp, flag){
+  uid++;
+  return {uid:'x'+uid, fid:'x'+uid, name:name, sp:sp, left:sp, flag:flag||null, prog:0};
+}
+function sumLeft(arr){ return arr.reduce(function(a,t){return a+Math.max(0,t.left)},0) }
+function logTo(st, day, kind, title, text){
+  st.log.unshift({id:++uid, day:day, kind:kind, title:title, text:text});
+  if (st.log.length > 70) st.log.pop();
+}
+
+/* ======================= WATERFALL ======================= */
+var WF_PHASES = [
+  {id:'req',    name:'Требования',    hint:'ТЗ, согласование, подпись'},
+  {id:'design', name:'Проектирование',hint:'Архитектура, БД, макеты'},
+  {id:'dev',    name:'Разработка',    hint:'Код строго по спецификации'},
+  {id:'test',   name:'Тестирование',  hint:'Регресс и приёмка целиком'},
+  {id:'rel',    name:'Внедрение',     hint:'Релиз, миграция, обучение'}
+];
+function makeWf(){
+  var st = {
+    kind:'wf', devs:4, cur:0,
+    spent:[0,0,0,0,0],
+    need:[8,10,Math.ceil(TOTAL_SP/4),12,4],
+    tasks: mkTasks('-w'),
+    cr:null, hidden:0, rework:0, frozen:0, queued:[],
+    released:0, firstRelease:null, finished:false, log:[], plan:0
+  };
+  st.plan = st.need.reduce(function(a,b){return a+b},0);
+  return st;
+}
+function wfDevNeed(st){ return st.spent[2] + Math.ceil(sumLeft(st.tasks)/Math.max(1,st.devs)) }
+function wfRemaining(st){
+  if (st.finished) return 0;
+  var r = st.cr ? st.cr.left : 0;
+  for (var i=st.cur;i<WF_PHASES.length;i++){
+    if (WF_PHASES[i].id === 'dev') r += Math.ceil(sumLeft(st.tasks)/Math.max(1,st.devs));
+    else r += Math.max(0, st.need[i]-st.spent[i]);
+  }
+  return r;
+}
+function wfDocProgress(st){
+  var i = st.cur, n = st.tasks.length;
+  var frac = Math.min(1, st.spent[i]/Math.max(1,st.need[i]));
+  st.tasks.forEach(function(t,idx){ t.prog = Math.max(0, Math.min(1, frac*n - idx)) });
+}
+function wfAdvance(st, day){
+  st.cur++;
+  st.tasks.forEach(function(t){ t.prog = 0 });
+  if (st.cur >= WF_PHASES.length){
+    st.finished = true;
+    st.released = st.tasks.length;
+    st.firstRelease = day;
+    logTo(st, day, 'done', 'Внедрение закрыто: продукт у пользователей',
+      'Магазин увидел первого живого покупателя на ' + day + '-й день — и только теперь заказчик может сказать, то ли это, что он хотел. Это главный риск водопада: обратная связь приходит в самом конце.');
+  } else {
+    logTo(st, day, 'phase', 'Фаза закрыта, переход в «' + WF_PHASES[st.cur].name + '»',
+      'Работа передаётся на следующую фазу целиком, пакетом: по плану-графику фаза не начинается, пока предыдущая не подписана. Пока ничего не выпущено — ценности у пользователей по-прежнему ноль.');
+  }
+}
+function wfSurface(st, day){
+  var n = st.hidden; st.hidden = 0;
+  var victims = st.tasks.filter(function(t){return t.fid==='pay'||t.fid==='checkout'||t.fid==='cart'}).slice(0, Math.min(3,n));
+  if (!victims.length) victims = st.tasks.slice(0, Math.min(3,n));
+  var extra = 0;
+  victims.forEach(function(t){ t.left += 3; t.flag = 'bug'; extra += 3 });
+  st.cur = 2;
+  st.spent[3] = 0;
+  st.need[3] += 2*n;
+  st.rework += Math.ceil(extra/Math.max(1,st.devs)) + 2*n;
+  logTo(st, day, 'crit', 'Тестирование нашло ' + n + ' критич. дефект(а) — возврат на разработку',
+    'Дефекты внесли на разработке, а нашли через ' + (st.spent[2]) + '+ дней. Проект откатывается на предыдущую фазу, после правок регресс гоняют заново. Цена ошибки в водопаде растёт тем сильнее, чем позже её нашли.');
+}
+function wfApplyCr(st, day){
+  st.cr = null;
+  st.cur = 1;
+  st.spent[1] = 0; st.need[1] = 4;
+  st.spent[3] = 0; st.spent[4] = 0;
+  var hit = st.tasks.filter(function(t){return t.fid==='catalog'||t.fid==='filters'||t.fid==='search'});
+  var extra = 0;
+  hit.forEach(function(t){ var add = Math.ceil(t.sp*0.6); t.left += add; extra += add; t.flag='change' });
+  st.need[3] += 3;
+  st.rework += 3 + 4 + Math.ceil(extra/Math.max(1,st.devs)) + 3;
+  logTo(st, day, 'crit', 'Запрос на изменение согласован — откат на проектирование',
+    'Переделываем архитектуру и макеты (4 дн.), затем перепишем затронутый код (' + extra + ' чел.-дн.) и прогоним регресс заново. Изменение после подписи ТЗ — это формальный change request: смета и срок пересматриваются.');
+}
+function stepWf(st, day){
+  if (st.finished) return;
+  if (st.cr){
+    st.cr.left--; st.frozen++;
+    if (st.cr.left <= 0) wfApplyCr(st, day);
+    return;
+  }
+  var i = st.cur, ph = WF_PHASES[i];
+  if (ph.id === 'dev'){
+    var cap = st.devs;
+    for (var k=0;k<st.tasks.length && cap>0;k++){
+      var t = st.tasks[k];
+      if (t.left > 0){ t.left -= 1; t.prog = (t.sp - t.left)/t.sp; cap--; }
+    }
+    st.spent[i]++;
+    st.need[i] = wfDevNeed(st);
+    if (sumLeft(st.tasks) <= 0) wfAdvance(st, day);
+  } else {
+    st.spent[i]++;
+    wfDocProgress(st);
+    if (ph.id === 'test' && st.hidden > 0 && st.spent[i] >= Math.ceil(st.need[i]*0.4)){ wfSurface(st, day); return }
+    if (st.spent[i] >= st.need[i]) wfAdvance(st, day);
+  }
+}
+/* события водопада */
+function evWf(st, day, ev){
+  if (st.finished){
+    if (ev === 'dev'){
+      if (st.devs > 1) st.devs--;
+      logTo(st, day, 'event', 'Разработчик выбыл после сдачи проекта',
+        'Проект закрыт актом, команда расформирована — на результат это уже не влияет. В водопаде знание о продукте живёт в документации, потому что людей на поддержке обычно меняют.');
+      return 'Проект сдан: на результат уже не влияет, команда расформирована.';
+    }
+    if (ev === 'bug'){
+      st.finished = false; st.cur = 2;
+      st.tasks[3].left += 4; st.tasks[3].flag = 'bug';
+      st.need[3] = 6; st.need[4] = 2; st.spent[3] = 0; st.spent[4] = 0;
+      st.rework += 8;
+      logTo(st, day, 'crit', 'Баг в сданном продукте: открываем новый цикл',
+        'Продукт уже у пользователей, поэтому правка идёт полным мини-водопадом: изменение документации, код, регрессионное тестирование и повторное внедрение. Пока цикл не закончен, пользователи живут со сломанной оплатой.');
+      return 'Новый мини-водопад ради одной правки: документы, код, регресс, релиз.';
+    }
+    if (ev === 'req' || ev === 'urgent'){
+      st.queued.push(mkTask(ev==='req' ? 'Правка: другое поведение фильтров' : 'Баннер к «Чёрной пятнице»', 4, ev==='req'?'change':'urgent'));
+      logTo(st, day, 'event', 'Задача ушла в план следующей версии',
+        'Проект сдан по акту. Любая новая работа — это отдельный договор и новый водопад целиком: ТЗ, проектирование, разработка, тестирование, внедрение.');
+      return 'Проект сдан — задача уходит в отдельный следующий релиз.';
+    }
+  }
+  if (ev === 'req'){
+    if (st.cur === 0){
+      st.need[0] += 1;
+      logTo(st, day, 'event', 'Требования уточнены прямо в ТЗ',
+        'Пока ТЗ не подписано, правка стоит один день аналитика. Это единственное дешёвое окно для изменений в водопаде — дальше вступает в силу change request.');
+      return 'ТЗ ещё не подписано — правка стоит 1 день. Единственное дешёвое окно.';
+    }
+    st.cr = {left:3};
+    logTo(st, day, 'event', 'Заказчик меняет требования → запрос на изменение',
+      'ТЗ подписано, поэтому правка идёт через change request: 3 дня на согласование и пересчёт смет. Работа на проекте в это время фактически стоит.');
+    return 'Change request: 3 дня согласований, работа стоит, потом откат на проектирование.';
+  }
+  if (ev === 'urgent'){
+    st.queued.push(mkTask('Баннер к «Чёрной пятнице»', 3, 'urgent'));
+    logTo(st, day, 'event', 'Срочная задача не попадает в текущий релиз',
+      'Объём зафиксирован в ТЗ, план-график сдвигать нельзя. Задача ставится в план следующей версии — пользователи увидят её не раньше, чем через ' + (wfRemaining(st) + st.need[0] + st.need[1]) + ' дней.');
+    return 'Объём зафиксирован: задача ждёт следующей версии (' + st.queued.length + ' в очереди).';
+  }
+  if (ev === 'dev'){
+    if (st.devs > 1) st.devs--;
+    st.need[2] = wfDevNeed(st);
+    logTo(st, day, 'event', 'Разработчик выбыл: срок уезжает',
+      'В водопаде объём и качество зафиксированы в договоре, поэтому поглощать потерю приходится сроком. В команде осталось ' + st.devs + ' разработчика, прогноз сдачи сдвинулся.');
+    return 'Объём зафиксирован → сдвигается срок. Разработчиков осталось ' + st.devs + '.';
+  }
+  if (ev === 'bug'){
+    if (st.cur < 3){
+      st.hidden++;
+      logTo(st, day, 'crit', 'Дефект внесён, но тестирование впереди',
+        'Критическая ошибка в оплате уже в коде, однако проверять начнут только на фазе тестирования. Скрытых дефектов: ' + st.hidden + '. Они всплывут примерно на ' + (day + wfRemaining(st) - st.need[3] - st.need[4]) + '-й день.');
+      return 'Ошибка попадёт в отчёт только на фазе тестирования. Скрытых дефектов: ' + st.hidden + '.';
+    }
+    if (st.cur === 3){ st.hidden++; wfSurface(st, day); return 'Регресс остановлен, откат на разработку, тестирование заново.' }
+    st.cur = 2;
+    st.tasks[3].left += 4; st.tasks[3].flag = 'bug';
+    st.spent[3] = Math.floor(st.need[3]*0.3); st.spent[4] = 0;
+    st.rework += 6;
+    logTo(st, day, 'crit', 'Баг на внедрении: мини-водопад для одной правки',
+      'Чтобы починить оплату, проходим цикл заново — правка проектной документации, код, регрессионное тестирование, повторное внедрение. Горячая правка в водопаде стоит дороже всей исходной задачи.');
+    return 'Баг на внедрении → отдельный цикл: документы, код, регресс, повторный релиз.';
+  }
+  return '';
+}
+
+/* ======================= SCRUM ======================= */
+function makeScrum(){
+  var st = {
+    kind:'scrum', devs:4, sprint:1, sprintDay:0, len:10, velocity:20,
+    backlog: mkTasks('-s'), todo:[], prog:[], review:[], done:[],
+    shipped:[], released:0, history:[], burndown:[], goal:'—',
+    firstRelease:null, finished:false, descoped:0, carry:0, unplanned:0, log:[]
+  };
+  planSprint(st, 0);
+  return st;
+}
+function planSprint(st, day){
+  var sum = 0; st.todo = [];
+  while (st.backlog.length){
+    var it = st.backlog[0];
+    if (st.todo.length && sum + it.left > st.velocity) break;
+    st.backlog.shift(); st.todo.push(it); sum += it.left;
+  }
+  var first = st.todo[0];
+  st.goal = first ? (GOALS[first.fid] || ('Сделать: ' + first.name)) : '—';
+  st.burndown = [sum];
+}
+function scrumRemainingSp(st){
+  return sumLeft(st.backlog) + sumLeft(st.todo) + sumLeft(st.prog) + sumLeft(st.review);
+}
+function scrumAllFeatures(st){
+  return st.backlog.length + st.todo.length + st.prog.length + st.review.length + st.done.length + st.shipped.length;
+}
+function sprintBoundary(st, day){
+  var shippedNow = st.done.slice();
+  var sp = shippedNow.reduce(function(a,t){return a+t.sp},0);
+  st.released += shippedNow.length;
+  st.shipped = st.shipped.concat(shippedNow);
+  st.done = [];
+  if (shippedNow.length && st.firstRelease === null) st.firstRelease = day;
+  st.history.push(sp);
+  var carry = st.todo.concat(st.prog, st.review);
+  st.carry = carry.length;
+  carry.forEach(function(t){ st.backlog.unshift(t) });
+  st.todo = []; st.prog = []; st.review = [];
+  var last = st.history.slice(-2);
+  var avg = Math.round(last.reduce(function(a,b){return a+b},0)/Math.max(1,last.length));
+  var cap = st.devs*st.len;
+  st.velocity = Math.min(cap, Math.max(Math.round(cap*0.7), avg));
+  logTo(st, day, 'done', 'Обзор спринта ' + st.sprint + ': показали ' + shippedNow.length + ' функц. (' + sp + ' SP)',
+    'Инкремент работает и уходит пользователям: заказчик видит продукт каждые 2 недели и может менять приоритеты. Незавершённого — ' + carry.length + ': в Scrum нет «готово на 80 %», такие элементы возвращаются в бэклог. Новая скорость команды — ' + st.velocity + ' SP за спринт.');
+  st.sprint++; st.sprintDay = 0;
+  if (!st.backlog.length){
+    st.finished = true;
+    logTo(st, day, 'done', 'Бэклог продукта пуст',
+      'Все ' + st.released + ' функций выпущены за ' + st.sprint + ' спринтов, причём первые из них работали у пользователей уже с ' + st.firstRelease + '-го дня.');
+  } else planSprint(st, day);
+}
+function stepScrum(st, day){
+  if (st.finished) return;
+  st.sprintDay++;
+  for (var i=st.review.length-1;i>=0;i--){
+    var r = st.review[i];
+    r.rev -= 1;
+    if (r.rev <= 0){ st.review.splice(i,1); r.flag = r.flag || null; st.done.push(r) }
+  }
+  for (var j=st.prog.length-1;j>=0;j--){
+    var p = st.prog[j];
+    p.left -= 1; p.prog = (p.sp - p.left)/p.sp;
+    if (p.left <= 0){ st.prog.splice(j,1); p.rev = 1; st.review.push(p) }
+  }
+  while (st.prog.length < st.devs && st.todo.length){
+    var n = st.todo.shift(); n.startDay = day; st.prog.push(n);
+  }
+  if (!st.todo.length && st.prog.length < st.devs && st.backlog.length && st.sprintDay <= st.len - 3){
+    var ex = st.backlog.shift(); ex.startDay = day; st.prog.push(ex);
+    logTo(st, day, 'phase', 'Спринт-бэклог опустел — взяли следующий элемент',
+      'Команда закончила обязательство раньше срока и вытянула из бэклога «' + ex.name + '». Скорость в Scrum уточняется по факту сделанного, а не назначается планом.');
+  }
+  st.burndown.push(sumLeft(st.todo) + sumLeft(st.prog) + sumLeft(st.review));
+  if (st.sprintDay >= st.len) sprintBoundary(st, day);
+}
+function scrumReopen(st, day){
+  if (!st.finished) return false;
+  st.finished = false; st.sprintDay = 0;
+  planSprint(st, day);
+  logTo(st, day, 'phase', 'Бэклог снова не пуст — планируем спринт ' + st.sprint,
+    'Продукт в Scrum не «сдают» один раз: пришла новая работа — начинается следующий спринт с той же скоростью и тем же ритмом поставки.');
+  return true;
+}
+function evScrum(st, day, ev){
+  if (st.finished && (ev === 'urgent' || ev === 'bug')){
+    var late = mkTask(ev === 'bug' ? 'Оплата списывает дважды' : 'Баннер к «Чёрной пятнице»', ev === 'bug' ? 5 : 3, ev);
+    st.backlog.unshift(late);
+    scrumReopen(st, day);
+    return 'Работа пришла после закрытия бэклога — открыт новый спринт, элемент первый.';
+  }
+  if (ev === 'req'){
+    var it = mkTask('Каталог: фильтры по характеристикам (новое требование)', 5, 'change');
+    st.backlog.unshift(it);
+    if (scrumReopen(st, day)) return 'Бэклог снова не пуст — изменение берут в новый спринт.';
+    var wait = st.len - st.sprintDay;
+    logTo(st, day, 'event', 'Изменение ушло в бэклог продукта, наверх',
+      'Владелец продукта ставит новое требование первым в бэклоге, но текущий спринт не трогает: цель спринта защищена — это и даёт команде фокус, а заказчику предсказуемость. Работа над изменением начнётся через ' + wait + ' дн., на планировании спринта ' + st.sprint + '.');
+    return 'Изменение — наверх бэклога, в работу через ' + wait + ' дн. Цель спринта защищена.';
+  }
+  if (ev === 'urgent'){
+    var u = mkTask('Баннер к «Чёрной пятнице»', 3, 'urgent');
+    var idx = -1;
+    for (var i=st.todo.length-1;i>=0;i--){ if (st.todo[i].left >= u.sp){ idx = i; break } }
+    if (idx >= 0){
+      var out = st.todo.splice(idx,1)[0];
+      st.backlog.unshift(out); st.descoped++;
+      st.todo.unshift(u);
+      logTo(st, day, 'event', 'Срочную задачу взяли в спринт в обмен на «' + out.name + '»',
+        'Команда и владелец продукта договариваются об обмене равного объёма: ' + u.sp + ' SP вошло, ' + out.sp + ' SP вышло назад в бэклог. Объём спринта не растёт — иначе обязательство станет невыполнимым, а оценки бессмысленными.');
+      return 'Обмен объёма: +3 SP срочного, −' + out.sp + ' SP из спринта. Цель спринта в силе.';
+    }
+    st.todo.unshift(u); st.unplanned += u.sp;
+    logTo(st, day, 'event', 'Срочная задача добавлена без обмена — риск цели спринта',
+      'Обменять нечего: вся работа уже начата. Команда берёт задачу сверх объёма и фиксирует риск на обзоре; если срочная работа обессмысливает цель, владелец продукта вправе отменить спринт.');
+    return 'Обменять нечего → работа сверх объёма, риск по цели спринта.';
+  }
+  if (ev === 'dev'){
+    if (st.devs > 1) st.devs--;
+    while (st.prog.length > st.devs){
+      var back = st.prog.pop(); st.todo.unshift(back);
+    }
+    st.velocity = Math.max(3, Math.round(st.velocity * st.devs/(st.devs+1)));
+    logTo(st, day, 'event', 'Разработчик выбыл: команда пересматривает объём',
+      'На дейли команда перепланирует спринт: незавершённая задача вернулась в спринт-бэклог, прогноз скорости — ' + st.velocity + ' SP. Срок релиза не двигается, двигается объём: раз в 2 недели всё равно будет работающий инкремент.');
+    return 'Скорость → ' + st.velocity + ' SP. Срок жёсткий, подстраивается объём.';
+  }
+  if (ev === 'bug'){
+    var b = mkTask('Оплата списывает дважды', 5, 'bug');
+    var k = -1;
+    for (var m=st.todo.length-1;m>=0;m--){ if (st.todo[m].left >= 3){ k = m; break } }
+    if (k >= 0){
+      var outb = st.todo.splice(k,1)[0];
+      st.backlog.unshift(outb); st.descoped++;
+    }
+    st.todo.unshift(b);
+    logTo(st, day, 'crit', 'Критический баг стал первым элементом спринта',
+      'Баг ломает определение «Готово» для уже показанного инкремента, поэтому идёт впереди новых функций. ' + (k>=0 ? 'Чтобы объём спринта не вырос, из него убрали «' + outb.name + '».' : 'Обменять было нечего — фиксируем риск цели на обзоре.') + ' Ошибку найдут в пределах спринта, а не через месяцы.');
+    return 'Баг — первый в спринте' + (k>=0 ? ', взамен убрали равную задачу.' : ', объём вырос — риск цели.');
+  }
+  return '';
+}
+
+/* ======================= KANBAN ======================= */
+function makeKanban(){
+  return {
+    kind:'kanban', devs:4,
+    backlog: mkTasks('-k'), ready:[], dev:[], test:[], done:[], expedite:[],
+    limits:{ready:3, dev:4, test:2},
+    cycle:[], released:0, shippedCount:0, stopLine:false, blockedDays:0,
+    firstRelease:null, finished:false, log:[], paused:0
+  };
+}
+function kbWip(st){ return st.ready.length + st.dev.length + st.test.length + st.expedite.length }
+function kbCycle(st){
+  if (!st.cycle.length) return null;
+  return Math.round(st.cycle.reduce(function(a,b){return a+b},0)/st.cycle.length * 10)/10;
+}
+function stepKanban(st, day){
+  if (st.finished) return;
+  for (var i=st.test.length-1;i>=0;i--){
+    var t = st.test[i];
+    t.tleft -= 1;
+    if (t.tleft <= 0){
+      st.test.splice(i,1); t.flagDone = true; t.doneDay = day;
+      st.done.unshift(t); if (st.done.length > 6) st.done.pop();
+      st.released++; st.cycle.push(day - (t.pulled||day));
+      if (st.firstRelease === null){
+        st.firstRelease = day;
+        logTo(st, day, 'done', 'Первая функция в проде: «' + t.name + '»',
+          'Канбан не ждёт конца фазы или спринта: элемент готов — элемент выпущен. Ценность начинает возвращаться с ' + day + '-го дня, остальное доделывается потоком.');
+      } else if (st.released % 4 === 0){
+        logTo(st, day, 'done', '«' + t.name + '» выпущена (' + st.released + '-я функция)',
+          'Время цикла этого элемента — ' + (day - (t.pulled||day)) + ' дн. Среднее по потоку — ' + kbCycle(st) + ' дн.: главная метрика канбана, её улучшают, уменьшая WIP, а не подгоняя людей.');
+      }
+      if (t.flag === 'bug' && st.stopLine){
+        st.stopLine = false;
+        logTo(st, day, 'phase', 'Линия снова открыта',
+          'Критический дефект закрыт, политика «не начинать новое» снята. Простоя из-за стоп-линии: ' + st.blockedDays + ' дн. — это осознанная плата за то, что в проде нет сломанной оплаты.');
+      }
+    }
+  }
+  var waiting = st.expedite.concat(st.dev).filter(function(x){ return x.left <= 0 });
+  waiting.forEach(function(x){
+    if (st.test.length < st.limits.test){
+      var from = st.expedite.indexOf(x) >= 0 ? st.expedite : st.dev;
+      from.splice(from.indexOf(x), 1);
+      x.tleft = Math.max(1, Math.round(x.sp/3)); x.blocked = false;
+      st.test.push(x);
+    } else {
+      x.blocked = true;
+    }
+  });
+  while (st.dev.length < st.limits.dev && st.ready.length){
+    var p = st.ready.shift(); p.devStart = day; st.dev.push(p);
+  }
+  while (!st.stopLine && st.ready.length < st.limits.ready && st.backlog.length){
+    var n = st.backlog.shift(); n.pulled = day; st.ready.push(n);
+  }
+  if (!st.expedite.length && st.paused){
+    st.dev.forEach(function(d){ d.paused = false }); st.paused = 0;
+  }
+  var cap = st.devs;
+  var queue = st.expedite.concat(st.dev).filter(function(x){ return x.left > 0 && !x.paused });
+  for (var q=0;q<queue.length && cap>0;q++){
+    queue[q].left -= 1; queue[q].prog = (queue[q].sp - queue[q].left)/queue[q].sp; cap--;
+  }
+  if (st.stopLine) st.blockedDays++;
+  if (!st.backlog.length && !st.ready.length && !st.dev.length && !st.test.length && !st.expedite.length){
+    st.finished = true;
+    logTo(st, day, 'done', 'Поток пуст: выпущено ' + st.released + ' функций',
+      'Среднее время цикла за прогон — ' + kbCycle(st) + ' дн. В канбане нет даты «сдачи проекта»: есть скорость потока, по которой и прогнозируют сроки.');
+  }
+}
+function evKanban(st, day, ev){
+  if (ev !== 'dev') st.finished = false;
+  if (ev === 'req'){
+    var target = null;
+    if (st.ready.length) target = st.ready[st.ready.length-1];
+    else if (st.backlog.length) target = st.backlog[0];
+    else { target = mkTask('Каталог: фильтры по характеристикам', 3, 'change'); target.sp -= 2; st.backlog.push(target) }
+    if (target){
+      target.name = target.name + ' (новые требования)';
+      target.sp += 2; target.left = target.sp; target.flag = 'change';
+      var from = st.ready.indexOf(target) >= 0 ? st.ready : st.backlog;
+      from.splice(from.indexOf(target), 1);
+      target.pulled = day; st.ready.unshift(target);
+    }
+    logTo(st, day, 'event', 'Очередь переставлена в тот же день',
+      'Обязательств на период нет: приоритет в очереди меняют в любой день, и это ничего не стоит, пока работа не начата. Правило простое — уже начатое не трогаем, иначе время цикла поедет вверх.');
+    return 'Правка встала первой в очереди за один день. Начатое не трогаем.';
+  }
+  if (ev === 'urgent'){
+    var u = mkTask('Баннер к «Чёрной пятнице»', 3, 'urgent');
+    u.pulled = day;
+    st.expedite.push(u);
+    var victim = st.dev.filter(function(d){ return d.left > 0 })[0];
+    if (victim){ victim.paused = true; st.paused = 1 }
+    logTo(st, day, 'event', 'Задача пошла по срочной дорожке',
+      'Срочная дорожка — отдельный класс обслуживания с лимитом 1: такая задача обходит лимиты WIP и берётся сразу. Цена видна тут же: «' + (victim ? victim.name : 'одна из задач') + '» приостановлена, время цикла остальных вырастет.');
+    return 'Срочная дорожка (лимит 1): взяли сразу, одна задача приостановлена.';
+  }
+  if (ev === 'dev'){
+    if (st.devs > 1) st.devs--;
+    st.limits.dev = st.devs;
+    while (st.dev.length > st.limits.dev){
+      var back = st.dev.pop(); back.flag = back.flag || null; st.ready.unshift(back);
+    }
+    logTo(st, day, 'event', 'Лимит WIP снижен вместе с командой',
+      'Лимит колонки «Разработка» теперь ' + st.devs + ': система сама не даёт взять больше, чем команда может протянуть. Поток замедлится, зато очередь останется видимой и ничего не застрянет в полуготовом виде.');
+    return 'Лимит «Разработки» → ' + st.devs + '. Очередь видна, полуготового не копим.';
+  }
+  if (ev === 'bug'){
+    var b = mkTask('Оплата списывает дважды', 4, 'bug');
+    b.pulled = day;
+    st.expedite.unshift(b);
+    st.stopLine = true;
+    logTo(st, day, 'crit', 'Политика «остановить линию»: новое не начинаем',
+      'Критический дефект идёт по срочной дорожке впереди всего, а приток новой работы останавливается, пока он не в проде. Такие политики в канбане написаны заранее, поэтому решение не требует совещания.');
+    return 'Стоп-линия: приток новой работы остановлен, баг идёт первым.';
+  }
+  return '';
+}
+
+/* ======================= общая модель ======================= */
+var METHODS = [
+  {id:'wf', name:'Waterfall', cap:'Фазы по плану, объём зафиксирован', col:'var(--wf)',
+   idea:'Сначала полностью описываем продукт, потом проектируем, пишем, тестируем и внедряем. Каждая фаза подписывается и передаёт работу дальше целиком.',
+   principles:['Объём и смета фиксируются в ТЗ до начала работ.','Фазы идут последовательно: возврат назад — это change request.','Ценность приходит одним релизом в конце — и обратная связь тоже.']},
+  {id:'scrum', name:'Scrum', cap:'Спринты по 2 недели, цель защищена', col:'var(--scrum)',
+   idea:'Работа нарезана на спринты по 10 рабочих дней. Команда берёт объём по своей скорости, держит цель спринта и каждые две недели отдаёт работающий инкремент.',
+   principles:['Срок спринта жёсткий, объём — предмет разговора с владельцем продукта.','Цель спринта защищена: новое уходит в бэклог продукта.','Скорость команды считается по факту, а не назначается.']},
+  {id:'kanban', name:'Kanban', cap:'Непрерывный поток и лимиты WIP', col:'var(--kb)',
+   idea:'Нет итераций и обязательств на период: задачи тянут по колонкам по мере освобождения мест. Лимиты WIP делают узкое место видимым, а метрика — время цикла.',
+   principles:['Тянущая система: берём новое, только когда освободилось место.','Лимиты WIP важнее загрузки людей — они защищают время цикла.','Выпускаем по готовности, приоритет меняется в любой день.']}
+];
+var EVENTS = [
+  {id:'req',    t:'Заказчик изменил требования', d:'Нужны фильтры по характеристикам в каталоге', col:'var(--scrum)', icon:'pencil'},
+  {id:'urgent', t:'Появилась срочная задача',    d:'Баннер к «Чёрной пятнице», нужен сейчас',     col:'var(--signal)', icon:'bolt'},
+  {id:'dev',    t:'Разработчик выбыл из команды', d:'Один из четырёх уходит на больничный',        col:'var(--ink2)',   icon:'person'},
+  {id:'bug',    t:'Обнаружена критическая ошибка', d:'Оплата списывает деньги дважды',            col:'var(--crit)',   icon:'bug'}
+];
+function createSim(){
+  return {day:0, wf:makeWf(), scrum:makeScrum(), kanban:makeKanban(), last:null};
+}
+function stepAll(sim){
+  sim.day++;
+  stepWf(sim.wf, sim.day);
+  stepScrum(sim.scrum, sim.day);
+  stepKanban(sim.kanban, sim.day);
+}
+function allDone(sim){ return sim.wf.finished && sim.scrum.finished && sim.kanban.finished }
+function fireEvent(sim, ev, targets){
+  var r = {id:ev, day:sim.day, wf:null, scrum:null, kanban:null};
+  var e = EVENTS.filter(function(x){return x.id===ev})[0];
+  r.name = e.t;
+  if (targets.indexOf('wf') >= 0)     r.wf = evWf(sim.wf, sim.day, ev);
+  if (targets.indexOf('scrum') >= 0)  r.scrum = evScrum(sim.scrum, sim.day, ev);
+  if (targets.indexOf('kanban') >= 0) r.kanban = evKanban(sim.kanban, sim.day, ev);
+  sim.last = r;
+}
+
+/* ======================= интерфейс ======================= */
+function Icon(p){
+  var s = {pencil:'M3 11.5 11 3.5l2 2L5 13.5H3v-2Z', bolt:'M9 1 3.5 9H7l-1 6 5.5-8H8l1-6Z',
+           person:'M8 2.5a2.6 2.6 0 1 1 0 5.2 2.6 2.6 0 0 1 0-5.2ZM2.6 14c0-2.6 2.4-4.2 5.4-4.2 1.3 0 2.5.3 3.4.8M11 12h4',
+           bug:'M8 4.5a3 3 0 0 1 3 3v3a3 3 0 0 1-6 0v-3a3 3 0 0 1 3-3ZM5 7 2.6 5.5M11 7l2.4-1.5M5 11l-2.4 1.5M11 11l2.4 1.5M8 4.5V2.4'};
+  return html`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${s[p.n]}></path></svg>`;
+}
+function TaskCard(p){
+  var t = p.t;
+  var cls = 't' + (t.flag ? ' f-' + t.flag : '') + (t.flagDone ? ' f-done' : '') + (t.paused ? ' paused' : '') + (t.blocked ? ' blocked' : '');
+  var pct = Math.round((p.prog != null ? p.prog : (t.sp - Math.max(0,t.left))/t.sp) * 100);
+  return html`<div class=${cls}>
+    <div class="tn">${t.name}</div>
+    <div class="tm">
+      <span class="sp">${t.sp} SP</span>
+      ${t.flag === 'urgent' && html`<span class="flag urgent">срочно</span>`}
+      ${t.flag === 'bug' && html`<span class="flag bug">баг</span>`}
+      ${t.flag === 'change' && html`<span class="flag change">изменение</span>`}
+      ${t.paused && html`<span class="flag block">приостановлена</span>`}
+      ${t.blocked && html`<span class="flag block">ждёт места</span>`}
+      ${t.flagDone && html`<span class="flag ok">в проде</span>`}
+      ${p.extra}
+    </div>
+    ${p.bar !== false && html`<div class="pb"><i style=${'width:' + pct + '%'}></i></div>`}
+  </div>`;
+}
+function Col(p){
+  var over = p.limit != null && p.count > p.limit;
+  return html`<div class=${'col' + (p.active ? ' active' : '') + (over ? ' over' : '')}>
+    <div class="ch">
+      <span class="cn">${p.name}</span>
+      <span class="ct">${p.limit != null ? p.count + '/' + p.limit : p.count}</span>
+    </div>
+    ${p.hint && html`<div class="hint" style="padding-top:7px">${p.hint}</div>`}
+    ${p.children && p.children.length ? html`<div class="list">${p.children}</div>` : html`<div class="empty">${p.empty || 'пусто'}</div>`}
+  </div>`;
+}
+function Burndown(p){
+  var d = p.data || [];
+  if (d.length < 2) return html`<div class="lbl">Burndown появится на 2-й день спринта</div>`;
+  var w = 132, hh = 38, max = Math.max.apply(null, d) || 1;
+  var pts = d.map(function(v,i){
+    return (6 + i*(w-12)/Math.max(1,d.length-1)).toFixed(1) + ',' + (4 + (1 - v/max)*(hh-10)).toFixed(1);
+  }).join(' ');
+  return html`<svg width=${w} height=${hh} viewBox=${'0 0 ' + w + ' ' + hh} role="img" aria-label=${'Burndown: осталось ' + d[d.length-1] + ' SP из ' + max}>
+    <line x1="6" y1="4" x2=${w-6} y2=${hh-6} stroke="var(--line2)" stroke-width="1" stroke-dasharray="3 3"></line>
+    <polyline points=${pts} fill="none" stroke="var(--accent)" stroke-width="1.8"></polyline>
+    <circle cx=${pts.split(' ').pop().split(',')[0]} cy=${pts.split(' ').pop().split(',')[1]} r="2.6" fill="var(--accent)"></circle>
+  </svg>`;
+}
+function Mx(p){
+  return html`<div class="mx">${p.items.map(function(it){
+    return html`<div><div class=${'v ' + (it.tone||'')}>${it.v}${it.unit && html`<small> ${it.unit}</small>`}</div><div class="k">${it.k}</div></div>`;
+  })}</div>`;
+}
+
+function WfBoard(p){
+  var st = p.st;
+  var phases = WF_PHASES.map(function(ph,i){
+    var need = ph.id === 'dev' ? Math.max(1, wfDevNeed(st)) : st.need[i];
+    var pct = i < st.cur ? 100 : (i > st.cur ? 0 : Math.min(100, Math.round(st.spent[i]/Math.max(1,need)*100)));
+    return html`<div class=${'ph' + (i === st.cur ? ' cur' : '') + (i < st.cur ? ' done' : '')} key=${ph.id}>
+      <div class="pn">${ph.name}</div>
+      <div class="pd">${st.spent[i]} / ${need} дн.</div>
+      <div class="pbar"><i style=${'width:' + pct + '%'}></i></div>
+    </div>`;
+  });
+  return html`<div>
+    <div class="phases">${phases}</div>
+    ${st.cr && html`<div class="warn"><div><b>Change request на согласовании: ${st.cr.left} дн.</b><br/>Правка требований после подписи ТЗ проходит через формальную процедуру. Разработка в это время стоит — переделывать по старому ТЗ бессмысленно.</div></div>`}
+    ${st.hidden > 0 && html`<div class="warn mild"><div><b>Скрытых дефектов в коде: ${st.hidden}</b><br/>Ошибки уже внесены, но проверка начнётся только на фазе тестирования. До неё команда их не увидит.</div></div>`}
+    <div class="board">
+      ${WF_PHASES.map(function(ph,i){
+        var tasks = i === st.cur && !st.finished ? st.tasks : (st.finished && i === WF_PHASES.length-1 ? st.tasks : []);
+        return html`<${Col} key=${ph.id} name=${ph.name} count=${tasks.length} active=${i === st.cur && !st.finished} hint=${ph.hint}
+          empty=${i < st.cur ? 'передано дальше' : 'фаза не началась'}>
+          ${tasks.map(function(t){
+            return html`<${TaskCard} key=${t.uid} t=${t} prog=${WF_PHASES[i].id === 'dev' ? (t.sp - Math.max(0,t.left))/t.sp : t.prog}
+              extra=${WF_PHASES[i].id === 'dev' ? null : html`<span class="sp">${Math.round(t.prog*100)}%</span>`} />`;
+          })}
+        <//>`;
+      })}
+      <${Col} name="Следующая версия" count=${st.queued.length} hint="Всё, что не влезло в подписанный объём" empty="очередь пуста">
+        ${st.queued.map(function(t){ return html`<${TaskCard} key=${t.uid} t=${t} bar=${false} prog=${0} />` })}
+      <//>
+    </div>
+  </div>`;
+}
+function ScrumBoard(p){
+  var st = p.st;
+  var planSp = st.burndown.length ? st.burndown[0] : 0;
+  return html`<div>
+    <div class="srow">
+      <div class="goal">
+        <div class="lbl">Цель спринта ${st.sprint}</div>
+        <div class="g">${st.goal}</div>
+        <div class="lbl" style="margin-top:6px">День ${Math.min(st.sprintDay, st.len)} из ${st.len} · взято ${planSp} SP при скорости ${st.velocity}</div>
+      </div>
+      <div class="burn">
+        <div class="lbl" style="margin-bottom:4px">Burndown спринта</div>
+        <${Burndown} data=${st.burndown} />
+      </div>
+    </div>
+    <div class="board">
+      <${Col} name="Бэклог продукта" count=${st.backlog.length} hint="Упорядочен владельцем продукта" empty="бэклог пуст">
+        ${st.backlog.slice(0,6).map(function(t){ return html`<${TaskCard} key=${t.uid} t=${t} bar=${false} prog=${0} /> ` })}
+        ${st.backlog.length > 6 && html`<div class="hint" style="padding:2px 2px 0">и ещё ${st.backlog.length - 6} элем.</div>`}
+      <//>
+      <${Col} name="Спринт-бэклог" count=${st.todo.length} hint="Обязательство на этот спринт" empty="всё в работе">
+        ${st.todo.map(function(t){ return html`<${TaskCard} key=${t.uid} t=${t} />` })}
+      <//>
+      <${Col} name="В работе" count=${st.prog.length} limit=${st.devs} hint="По одной задаче на разработчика" empty="никто не начал">
+        ${st.prog.map(function(t){ return html`<${TaskCard} key=${t.uid} t=${t} />` })}
+      <//>
+      <${Col} name="Ревью" count=${st.review.length} hint="Код-ревью и проверка по Definition of Done" empty="нечего смотреть">
+        ${st.review.map(function(t){ return html`<${TaskCard} key=${t.uid} t=${t} prog=${1} />` })}
+      <//>
+      <${Col} name="Готово в спринте" count=${st.done.length} hint="Покажут на обзоре спринта" empty="ещё ничего">
+        ${st.done.map(function(t){ return html`<${TaskCard} key=${t.uid} t=${t} prog=${1} />` })}
+      <//>
+      <${Col} name="У пользователей" count=${st.shipped.length} hint="Выпущено по итогам прошлых спринтов" empty="первый релиз ещё впереди">
+        ${st.shipped.slice(-5).reverse().map(function(t){ return html`<${TaskCard} key=${t.uid} t=${t} bar=${false} prog=${1} extra=${html`<span class="flag ok">в проде</span>`} />` })}
+      <//>
+    </div>
+  </div>`;
+}
+function KanbanBoard(p){
+  var st = p.st;
+  var ct = kbCycle(st);
+  return html`<div>
+    <div class="srow">
+      <div class="goal">
+        <div class="lbl">Срочная дорожка · лимит 1</div>
+        ${st.expedite.length
+          ? html`<div style="display:grid;gap:6px;margin-top:6px">${st.expedite.map(function(t){ return html`<${TaskCard} key=${t.uid} t=${t} />` })}</div>`
+          : html`<div class="g" style="color:var(--ink3);font-weight:400">Свободна. Задача сюда попадает только по политике класса обслуживания.</div>`}
+      </div>
+      <div class="burn">
+        <div class="lbl">В работе сейчас</div>
+        <div class="num" style="font-size:20px;font-weight:600">${kbWip(st)} <span style="font-size:11px;color:var(--ink3)">элем.</span></div>
+        <div class="lbl" style="margin-top:4px">Время цикла ${ct != null ? ct + ' дн.' : '—'}</div>
+      </div>
+    </div>
+    ${st.stopLine && html`<div class="warn"><div><b>Линия остановлена</b><br/>Пока критический дефект не в проде, новая работа в поток не заходит. Уже ${st.blockedDays} дн. без пополнения очереди — плата за то, что сломанная оплата не живёт в продакшене.</div></div>`}
+    <div class="board">
+      <${Col} name="Бэклог" count=${st.backlog.length} hint="Очередь, порядок меняется в любой день" empty="бэклог пуст">
+        ${st.backlog.slice(0,6).map(function(t){ return html`<${TaskCard} key=${t.uid} t=${t} bar=${false} prog=${0} />` })}
+        ${st.backlog.length > 6 && html`<div class="hint" style="padding:2px 2px 0">и ещё ${st.backlog.length - 6} элем.</div>`}
+      <//>
+      <${Col} name="Готово к работе" count=${st.ready.length} limit=${st.limits.ready} hint="Буфер: тянем отсюда" empty="буфер пуст">
+        ${st.ready.map(function(t){ return html`<${TaskCard} key=${t.uid} t=${t} />` })}
+      <//>
+      <${Col} name="Разработка" count=${st.dev.length} limit=${st.limits.dev} hint="Лимит равен числу разработчиков" empty="свободно">
+        ${st.dev.map(function(t){ return html`<${TaskCard} key=${t.uid} t=${t} />` })}
+      <//>
+      <${Col} name="Тестирование" count=${st.test.length} limit=${st.limits.test} hint="Узкое место потока" empty="свободно">
+        ${st.test.map(function(t){ return html`<${TaskCard} key=${t.uid} t=${t} prog=${1} />` })}
+      <//>
+      <${Col} name="В проде" count=${st.released} hint="Выпускаем по готовности, без ожидания" empty="ещё ничего">
+        ${st.done.map(function(t){ return html`<${TaskCard} key=${t.uid} t=${t} bar=${false} prog=${1} extra=${html`<span class="sp">цикл ${t.doneDay - (t.pulled||t.doneDay)} дн.</span>`} />` })}
+      <//>
+    </div>
+  </div>`;
+}
+
+function compact(sim, id){
+  var st = sim[id];
+  if (id === 'wf'){
+    return [
+      {k:'У пользователей', v:st.released + ' из ' + st.tasks.length},
+      {k:'Первый релиз', v:st.firstRelease ? 'день ' + st.firstRelease : 'прогноз: день ' + (sim.day + wfRemaining(st))},
+      {k:'Переделки', v:st.rework + st.frozen + ' дн.'},
+      {k:'Ждут релиза', v:st.queued.length + ' задач'}
+    ];
+  }
+  if (id === 'scrum'){
+    return [
+      {k:'У пользователей', v:st.released + ' из ' + scrumAllFeatures(st)},
+      {k:'Первый релиз', v:st.firstRelease ? 'день ' + st.firstRelease : 'день ' + st.len},
+      {k:'Спринт / скорость', v:st.sprint + ' / ' + st.velocity + ' SP'},
+      {k:'Выведено из спринтов', v:st.descoped + st.carry + ' задач'}
+    ];
+  }
+  return [
+    {k:'У пользователей', v:st.released + ' функц.'},
+    {k:'Первый релиз', v:st.firstRelease ? 'день ' + st.firstRelease : 'ещё нет'},
+    {k:'Время цикла', v:(kbCycle(st) != null ? kbCycle(st) + ' дн.' : '—')},
+    {k:'В работе / стоп-линия', v:kbWip(st) + ' / ' + st.blockedDays + ' дн.'}
+  ];
+}
+function metrics(sim, id){
+  var st = sim[id];
+  if (id === 'wf'){
+    var rem = wfRemaining(st);
+    var fc = st.finished ? (st.firstRelease || sim.day) : sim.day + rem;
+    return [
+      {k:'Функций у пользователей', v:st.released, unit:'из ' + st.tasks.length, tone: st.released ? 'good' : 'bad'},
+      {k:'Прогноз сдачи', v:'день ' + fc, unit:'план ' + st.plan, tone: fc > st.plan ? 'bad' : ''},
+      {k:'Переделки и простой', v:st.rework + st.frozen, unit:'дн.', tone: st.rework ? 'warn' : ''},
+      {k:'Скрытые дефекты', v:st.hidden, unit:'шт.', tone: st.hidden ? 'bad' : ''},
+      {k:'Разработчиков', v:st.devs, unit:'чел.'},
+      {k:'Ждут следующей версии', v:st.queued.length, unit:'задач', tone: st.queued.length ? 'warn' : ''}
+    ];
+  }
+  if (id === 'scrum'){
+    var left = Math.ceil(scrumRemainingSp(st)/Math.max(1,st.velocity));
+    return [
+      {k:'Функций у пользователей', v:st.released, unit:'из ' + scrumAllFeatures(st), tone: st.released ? 'good' : ''},
+      {k:'Спринт', v:st.sprint, unit:'день ' + Math.min(st.sprintDay, st.len) + '/' + st.len},
+      {k:'Скорость команды', v:st.velocity, unit:'SP/спринт'},
+      {k:'Осталось спринтов', v:st.finished ? 0 : left, unit:'прогноз'},
+      {k:'Возвращено в бэклог', v:st.descoped + st.carry, unit:'задач', tone:(st.descoped + st.carry) ? 'warn' : ''},
+      {k:'Разработчиков', v:st.devs, unit:'чел.'}
+    ];
+  }
+  var ct = kbCycle(st);
+  var thr = sim.day ? Math.round(st.released/sim.day*5*10)/10 : 0;
+  return [
+    {k:'Функций у пользователей', v:st.released, unit:'из ' + FEATURES.length + '+', tone: st.released ? 'good' : ''},
+    {k:'Время цикла', v:ct != null ? ct : '—', unit:'дн. в среднем'},
+    {k:'Пропускная способность', v:thr, unit:'функц./нед.'},
+    {k:'Работы в системе (WIP)', v:kbWip(st), unit:'лимиты ' + st.limits.ready + '/' + st.limits.dev + '/' + st.limits.test},
+    {k:'Простой по стоп-линии', v:st.blockedDays, unit:'дн.', tone: st.blockedDays ? 'warn' : ''},
+    {k:'Разработчиков', v:st.devs, unit:'чел.'}
+  ];
+}
+
+function App(){
+  var simRef = useRef(null);
+  if (!simRef.current) simRef.current = createSim();
+  var sim = simRef.current;
+  var v = useState(0); var bump = function(){ v[1](function(x){ return x+1 }) };
+  var rs = useState(false), running = rs[0], setRunning = rs[1];
+  var sp = useState(2), speed = sp[0], setSpeed = sp[1];
+  var mt = useState('wf'), m = mt[0], setM = mt[1];
+  var al = useState(true), toAll = al[0], setToAll = al[1];
+
+  useEffect(function(){
+    if (!running) return;
+    var ms = speed === 1 ? 820 : speed === 2 ? 420 : 170;
+    var iv = setInterval(function(){
+      if (allDone(sim)){ setRunning(false); return }
+      stepAll(sim); bump();
+    }, ms);
+    return function(){ clearInterval(iv) };
+  }, [running, speed]);
+
+  var meth = METHODS.filter(function(x){ return x.id === m })[0];
+  var st = sim[m];
+  var done = allDone(sim);
+
+  function fire(ev){
+    fireEvent(sim, ev, toAll ? ['wf','scrum','kanban'] : [m]);
+    bump();
+  }
+  function reset(){
+    setRunning(false);
+    simRef.current = createSim();
+    bump();
+  }
+  function step(){
+    if (allDone(sim)) return;
+    stepAll(sim); bump();
+  }
+
+  var board = m === 'wf' ? html`<${WfBoard} st=${sim.wf} />`
+            : m === 'scrum' ? html`<${ScrumBoard} st=${sim.scrum} />`
+            : html`<${KanbanBoard} st=${sim.kanban} />`;
+
+  return html`<div class="wrap" style=${'--accent:' + meth.col}>
+    <div class="head">
+      <div>
+        <h1>Один интернет-магазин, три способа им управлять</h1>
+        <div class="sub">Проект «Самовар»: ${FEATURES.length} функций, ${TOTAL_SP} story points, 4 разработчика. Waterfall, Scrum и Kanban идут по одному календарю одновременно — включите симуляцию и ломайте им планы кнопками событий.</div>
+      </div>
+      <div class="clock">
+        <div><div class="lbl">Рабочий день</div><div class="big">${sim.day}</div></div>
+        <div><div class="lbl">Неделя</div><div class="week num">${Math.floor(sim.day/5) + 1}</div></div>
+        <div><div class="lbl">Статус</div><div class="week">${done ? 'все завершили' : running ? 'идёт' : 'пауза'}</div></div>
+      </div>
+    </div>
+
+    <div class="bar">
+      <button class="btn primary" onClick=${function(){ setRunning(!running) }} disabled=${done}>
+        ${running ? 'Пауза' : sim.day ? 'Продолжить' : 'Запустить симуляцию'}
+      </button>
+      <button class="btn" onClick=${step} disabled=${running || done}>Шаг: +1 день</button>
+      <div class="seg" role="group" aria-label="Скорость">
+        ${[1,2,4].map(function(s){
+          return html`<button key=${s} aria-pressed=${speed === s} onClick=${function(){ setSpeed(s) }}>${s}×</button>`;
+        })}
+      </div>
+      <div class="spacer"></div>
+      <label class="swt"><input type="checkbox" id="to-all" checked=${toAll} onChange=${function(e){ setToAll(e.target.checked) }} /> событие бьёт по всем трём сразу</label>
+      <button class="btn" onClick=${reset}>Сбросить</button>
+    </div>
+
+    <div class="tabs" role="group" aria-label="Методология">
+      ${METHODS.map(function(x){
+        var s = sim[x.id];
+        var line = x.id === 'wf' ? ('фаза: ' + (s.finished ? 'сдано' : WF_PHASES[Math.min(s.cur, 4)].name))
+                 : x.id === 'scrum' ? ('спринт ' + s.sprint + ', день ' + Math.min(s.sprintDay, s.len) + '/' + s.len)
+                 : ('WIP ' + kbWip(s) + ', выпущено ' + s.released);
+        return html`<button class="tab" key=${x.id} style=${'--mcol:' + x.col} aria-pressed=${m === x.id} onClick=${function(){ setM(x.id) }}>
+          <div class="nm">${x.name}</div>
+          <div class="cap">${x.cap}</div>
+          <div class="st">${line}</div>
+        </button>`;
+      })}
+    </div>
+
+    <div class="idea"><div><b>${meth.name}.</b> ${meth.idea}</div></div>
+
+    <div class="main">
+      <div style="display:grid;gap:14px;min-width:0">
+        <div class="card">
+          <div class="hd">
+            <h2 style="font-size:15px">Процесс: ${meth.name}</h2>
+            <span class="lbl">${m === 'wf' ? 'работа передаётся фазами, пакетом' : m === 'scrum' ? 'итерация 10 рабочих дней' : 'тянущая система, выпуск по готовности'}</span>
+          </div>
+          ${board}
+          <div class="pr"><ul>${meth.principles.map(function(t,i){ return html`<li key=${i}>${t}</li>` })}</ul></div>
+        </div>
+
+        <div class="card">
+          <div class="hd">
+            <h2 style="font-size:15px">Как три подхода ответили на событие</h2>
+            <span class="lbl">${sim.last ? 'день ' + sim.last.day + ' · ' + sim.last.name : 'событий пока не было'}</span>
+          </div>
+          ${sim.last
+            ? html`<div class="react">${METHODS.map(function(x){
+                return html`<div class="rc" key=${x.id} style=${'--mcol:' + x.col}>
+                  <div class="rn">${x.name}</div>
+                  <div class="rt">${sim.last[x.id] || 'Событие к этому прогону не применялось — включите «событие бьёт по всем трём сразу».'}</div>
+                </div>`;
+              })}</div>`
+            : html`<div class="bd" style="color:var(--ink2)">Нажмите любую кнопку события справа. Одно и то же событие попадёт во все три прогона, и здесь появятся три разных ответа — по принципам каждой методологии.</div>`}
+        </div>
+
+        <div class="card">
+          <div class="hd">
+            <h2 style="font-size:15px">Три прогона на ${sim.day}-й день</h2>
+            <span class="lbl">один проект, один календарь, одни события</span>
+          </div>
+          <div class="cmp">
+            ${METHODS.map(function(x){
+              return html`<div class="cc" key=${x.id} style=${'--mcol:' + x.col}>
+                <div class="cn2"><span>${x.name}</span><em>${sim[x.id].finished ? 'завершено' : 'в работе'}</em></div>
+                <dl>${compact(sim, x.id).map(function(r,i){ return [html`<dt key=${'t'+i}>${r.k}</dt>`, html`<dd key=${'d'+i}>${r.v}</dd>`] })}</dl>
+              </div>`;
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;gap:14px;min-width:0">
+        <div class="card">
+          <div class="hd"><h2 style="font-size:15px">Метрики: ${meth.name}</h2></div>
+          <${Mx} items=${metrics(sim, m)} />
+        </div>
+        <div class="card">
+          <div class="hd">
+            <h2 style="font-size:15px">Внешние события</h2>
+            <span class="lbl">${toAll ? 'во все три прогона' : 'только в ' + meth.name}</span>
+          </div>
+          <div class="evs">
+            ${EVENTS.map(function(e){
+              return html`<button class="ev" key=${e.id} style=${'--ic:' + e.col} onClick=${function(){ fire(e.id) }}>
+                <${Icon} n=${e.icon} />
+                <span><span class="et">${e.t}</span><span class="ed" style="display:block">${e.d}</span></span>
+              </button>`;
+            })}
+          </div>
+        </div>
+        <div class="card">
+          <div class="hd">
+            <h2 style="font-size:15px">Что происходит</h2>
+            <span class="lbl">журнал ${meth.name}</span>
+          </div>
+          <div class="logw">
+            ${st.log.length
+              ? st.log.map(function(l){
+                  return html`<div class=${'le k-' + l.kind} key=${l.id}>
+                    <div class="d">${l.day} дн.</div>
+                    <div><div class="t2">${l.title}</div><div class="x">${l.text}</div></div>
+                  </div>`;
+                })
+              : html`<div class="bd" style="color:var(--ink3)">Пока пусто. Запустите симуляцию — здесь появятся пояснения к каждому шагу процесса.</div>`}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="foot">Числа в симуляторе — учебная модель, а не измерение реальных команд: длительности фаз, скорость и лимиты подобраны так, чтобы различия подходов были заметны за пару минут. Главное в ней не сроки, а цена изменения: кто платит за него переделкой, кто — объёмом, а кто — временем цикла.</p>
+  </div>`;
+}
+render(html`<${App} />`, document.getElementById('app'));
+})();
+</script>
+</body>
+</html>
